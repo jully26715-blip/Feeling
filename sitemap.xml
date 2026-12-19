@@ -1,15 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <!-- Halaman Utama -->
   <url>
     <loc>https://jully26715-blip.github.io/Feeling/</loc>
     <lastmod>2026-12-19</lastmod>
-    <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
+
+  <!-- Tambahkan URL artikel/halaman lain di bawah ini -->
+  <!-- Contoh format jika kamu punya file HTML terpisah:
   <url>
-    <loc>https://jully26715-blip.github.io/Feeling/Nanakorobi%20Yaoki%20(%E4%B8%83%E8%BB%A2%E3%81%B3%E5%85%AB%E8%B5%B7%E3%81%8D)</loc>
+    <loc>https://jully26715-blip.github.io/Feeling/nama-halaman-artikel.html</loc>
     <lastmod>2026-12-19</lastmod>
-    <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
+  -->
 </urlset>
