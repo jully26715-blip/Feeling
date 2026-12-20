@@ -1,0 +1,101 @@
+name: Deploy Pages with Sitemap
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Generate sitemap.xml and robots.txt
+        env:
+          BASE_URL: "https://jully26715-blip.github.io/Feeling/"
+          SITE_DIR: "."
+        run: |
+          python3 - <<'EOF'
+          import os, datetime, xml.sax.saxutils as sax
+
+          base_url = os.environ["BASE_URL"].rstrip("/") + "/"
+          site_dir = os.environ["SITE_DIR"]
+          today = datetime.date.today().isoformat()
+          urls = []
+
+          for root, dirs, files in os.walk(site_dir):
+              dirs[:] = [d for d in dirs if not d.startswith(".") and d not in {"node_modules"}]
+              for f in sorted(files):
+                  if not f.endswith(".html") or f == "404.html":
+                      continue
+                  rel = os.path.relpath(os.path.join(root, f), site_dir).replace("\\", "/")
+                  if rel == "index.html":
+                      loc, prio = base_url, "1.0"
+                  elif rel.endswith("/index.html"):
+                      loc, prio = base_url + rel[:-len("index.html")], "0.8"
+                  else:
+                      loc, prio = base_url + rel, "0.8"
+                  urls.append((loc, today, prio))
+
+          seen = set()
+          unique_urls = []
+          for item in sorted(urls, key=lambda x: x[0]):
+              if item[0] not in seen:
+                  seen.add(item[0])
+                  unique_urls.append(item)
+
+          xml_lines = [
+              '<?xml version="1.0" encoding="UTF-8"?>',
+              '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+          ]
+          for loc, lastmod, prio in unique_urls:
+              xml_lines += [
+                  "  <url>",
+                  f"    <loc>{sax.escape(loc)}</loc>",
+                  f"    <lastmod>{lastmod}</lastmod>",
+                  f"    <priority>{prio}</priority>",
+                  "  </url>"
+              ]
+          xml_lines.append("</urlset>")
+
+          with open(os.path.join(site_dir, "sitemap.xml"), "w", encoding="utf-8") as fp:
+              fp.write("\n".join(xml_lines) + "\n")
+
+          robots_path = os.path.join(site_dir, "robots.txt")
+          if not os.path.exists(robots_path):
+              with open(robots_path, "w", encoding="utf-8") as fp:
+                  fp.write(f"User-agent: *\nAllow: /\n\nSitemap: {base_url}sitemap.xml\n")
+
+          print(f"Generated sitemap.xml with {len(unique_urls)} URLs")
+          EOF
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "."
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
